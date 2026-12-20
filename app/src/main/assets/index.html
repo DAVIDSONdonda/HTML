@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Macrorify Clone</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root {
+    --purple: #6200EE;
+    --teal: #00E5C3;
+    --text: #212121;
+    --text-dim: #757575;
+    --badge: #E53935;
+    --border: #E0E0E0;
+  }
+  body {
+    font-family: 'Roboto', -apple-system, sans-serif;
+    background: #000;
+    display: flex; justify-content: center;
+    min-height: 100vh;
+  }
+  .phone {
+    width: 100%; max-width: 420px;
+    background: #fff;
+    min-height: 100vh;
+    position: relative;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ===== APP BAR ===== */
+  .appbar {
+    background: var(--purple);
+    height: 56px;
+    display: flex; align-items: center;
+    padding: 0 16px; color: #fff;
+    z-index: 10;
+  }
+  .appbar .title { font-size: 20px; font-weight: 500; flex: 1; }
+  .appbar .actions { display: flex; gap: 4px; align-items: center; }
+  .appbar .icon-btn {
+    width: 44px; height: 44px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%; color: #fff; font-size: 22px; cursor: pointer;
+  }
+  .appbar .icon-btn:active { background: rgba(255,255,255,0.15); }
+  .bolt-circle {
+    width: 34px; height: 34px; background: #fff; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--purple); font-size: 18px;
+  }
+
+  /* ===== CONTENU ===== */
+  .content {
+    flex: 1; background: #fff; padding: 8px; overflow-y: auto;
+    position: relative;
+  }
+  .empty-state {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; height: 100%; min-height: 400px;
+    color: var(--text-dim); text-align: center; padding: 20px;
+  }
+  .empty-state h3 { font-size: 16px; margin-bottom: 8px; color: #444; }
+  .empty-state p { font-size: 13px; line-height: 1.5; }
+
+  /* ===== CARTE MACRO ===== */
+  .macro-card {
+    background: #fff; border: 1px solid #e0e0e0; border-radius: 8px;
+    padding: 16px; margin: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .macro-name { font-size: 17px; font-weight: 500; padding-left: 16px; margin-bottom: 4px; }
+  .macro-version { font-size: 13px; color: var(--text-dim); padding-left: 16px; margin-bottom: 16px; }
+  .macro-actions { display: flex; gap: 8px; padding-left: 4px; }
+  .macro-action-btn {
+    background: transparent; border: none; color: var(--purple);
+    font-size: 14px; font-weight: 600; letter-spacing: 0.8px;
+    text-transform: uppercase; padding: 10px 12px;
+    cursor: pointer; border-radius: 4px;
+  }
+  .macro-action-btn:active { background: rgba(98,0,238,0.1); }
+
+  /* ===== FAB ===== */
+  .fab {
+    position: absolute; bottom: 24px; right: 20px;
+    width: 64px; height: 64px; border-radius: 50%;
+    background: var(--teal); color: #000; border: none;
+    font-size: 32px; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0,229,195,0.5), 0 2px 8px rgba(0,0,0,0.15);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 15;
+  }
+  .fab:active { transform: scale(0.92); }
+
+  /* ===== BOTTOM NAV ===== */
+  .bottom-nav {
+    height: 60px; background: #fff; border-top: 1px solid var(--border);
+    display: flex; position: relative; z-index: 5;
+  }
+  .nav-item {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 2px; font-size: 11px; color: var(--text-dim);
+    cursor: pointer; position: relative; padding-top: 4px;
+  }
+  .nav-item .nav-icon { font-size: 22px; line-height: 1; }
+  .nav-item.active { color: var(--purple); }
+  .nav-item.active .nav-icon { color: var(--purple); }
+  .nav-item .label { font-size: 11px; font-weight: 500; }
+  .badge {
+    position: absolute; top: 2px; left: 50%; margin-left: 4px;
+    background: var(--badge); color: #fff; font-size: 10px; font-weight: 700;
+    padding: 2px 6px; border-radius: 10px; min-width: 18px; text-align: center;
+  }
+
+  /* ===== OVERLAY & DIALOG ===== */
+  .overlay {
+    position: absolute; inset: 0; background: rgba(0,0,0,0.5);
+    z-index: 50; display: none; align-items: center; justify-content: center; padding: 24px;
+  }
+  .overlay.show { display: flex; animation: fadeIn 0.2s; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .dialog {
+    background: #fff; border-radius: 4px; width: 100%; max-width: 340px;
+    padding: 24px 24px 12px;
+    box-shadow: 0 11px 15px -7px rgba(0,0,0,0.2), 0 24px 38px 3px rgba(0,0,0,0.14);
+  }
+  .dialog-title { font-size: 20px; font-weight: 500; margin-bottom: 20px; }
+  .text-field { position: relative; margin-bottom: 24px; }
+  .text-field input {
+    width: 100%; height: 56px; padding: 16px 14px 4px;
+    font-size: 16px; border: 2px solid var(--purple);
+    border-radius: 4px; outline: none; background: transparent;
+  }
+  .text-field label {
+    position: absolute; top: -8px; left: 10px; background: #fff;
+    padding: 0 4px; font-size: 12px; font-weight: 500; color: var(--purple);
+  }
+  .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+  .dialog-btn {
+    background: transparent; border: none; color: var(--purple);
+    font-size: 14px; font-weight: 600; letter-spacing: 1.25px;
+    text-transform: uppercase; padding: 10px 16px; cursor: pointer;
+  }
+
+  /* ===== ÉDITEUR ===== */
+  .editor-screen {
+    position: absolute; inset: 0; background: #fff;
+    z-index: 60; display: none; flex-direction: column;
+  }
+  .editor-screen.show { display: flex; }
+
+  .editor-header {
+    display: flex; align-items: center;
+    padding: 14px 16px;
+    border-bottom: 1px solid #eee;
+    background: #fff;
+  }
+  .editor-close {
+    color: var(--purple); font-size: 15px; font-weight: 600;
+    letter-spacing: 0.5px; cursor: pointer;
+    padding: 4px 8px; text-transform: uppercase;
+  }
+  .editor-title {
+    flex: 1; text-align: center; font-size: 20px;
+    font-weight: 500; color: #212121;
+  }
+  .editor-play {
+    color: #4CAF50; font-size: 26px;
+    cursor: pointer; padding: 4px 8px;
+    line-height: 1;
+  }
+  .editor-play:active { transform: scale(0.9); }
+
+  .editor-content {
+    flex: 1; background: #fff; overflow-y: auto;
+    padding: 8px;
+  }
+
+  /* ===== ITEM D'ACTION ===== */
+  .action-row {
+    padding: 12px 16px;
+    background: #f5f5f5;
+    border-radius: 6px;
+    margin-bottom: 8px;
+    font-size: 14px;
+    color: #212121;
+    border-left: 4px solid #6200EE;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: background 0.15s, box-shadow 0.15s, border-color 0.15s;
+    user-select: none;
+  }
+  .action-row:active { background: #eaeaea; }
+  .action-row.selected {
+    background: #EDE7F6;
+    border-left-color: #4A148C;
+    box-shadow: 0 0 0 2px rgba(98,0,238,0.3);
+  }
+  .action-row .action-icon {
+    font-size: 20px;
+    width: 28px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .action-row .action-label {
+    flex: 1;
+    font-weight: 500;
+  }
+  .action-row .action-value {
+    color: #757575;
+    font-size: 13px;
+    font-weight: 500;
+    flex-shrink: 0;
+  }
+
+  /* ===== BARRE D'OUTILS BAS ===== */
+  .editor-toolbar-bottom {
+    display: flex; align-items: center; justify-content: space-around;
+    padding: 10px 4px;
+    border-top: 1px solid #eee;
+    background: #fff;
+  }
+  .bottom-tool {
+    width: 40px; height: 40px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; cursor: pointer;
+    border-radius: 8px;
+    transition: background 0.2s, opacity 0.2s;
+  }
+  .bottom-tool:active { background: #f0f0f0; }
+  .bottom-tool.disabled {
+    opacity: 0.35;
+    pointer-events: none;
+  }
+
+  .bt-blue { color: #1976D2; }
+  .bt-cyan { color: #26C6DA; }
+  .bt-orange { color: #FF7043; }
+  .bt-red { color: #E57373; }
+  .bt-green { color: #66BB6A; }
+
+  /* ===== MENU FLOTTANT ACTIONS ===== */
+  .action-menu-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .action-menu-overlay.show { display: flex; animation: fadeIn 0.2s; }
+  .action-menu {
+    background: #fff;
+    border-radius: 4px;
+    width: 100%;
+    max-width: 360px;
+    max-height: 85%;
+    overflow-y: auto;
+    box-shadow: 0 11px 15px -7px rgba(0,0,0,0.25),
+                0 24px 38px 3px rgba(0,0,0,0.18);
+    animation: scaleIn 0.2s ease;
+  }
+  @keyframes scaleIn {
+    from { transform: scale(0.92); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .action-item {
+    display: flex; align-items: center; gap: 16px;
+    padding: 14px 20px; cursor: pointer;
+    transition: background 0.15s; border-bottom: 1px solid #f0f0f0;
+  }
+  .action-item:last-child { border-bottom: none; }
+  .action-item:active { background: #f5f5f5; }
+  .action-item .icon {
+    width: 36px; height: 36px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; flex-shrink: 0;
+  }
+  .action-item .label { font-size: 16px; color: #212121; }
+
+  /* ===== FENÊTRE "WAIT" ===== */
+  .wait-overlay {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 120;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .wait-overlay.show { display: flex; animation: fadeIn 0.2s; }
+  .wait-dialog {
+    background: #fff;
+    border-radius: 4px;
+    width: 100%;
+    max-width: 340px;
+    padding: 20px 24px 12px;
+    box-shadow: 0 11px 15px -7px rgba(0,0,0,0.25),
+                0 24px 38px 3px rgba(0,0,0,0.18);
+    animation: scaleIn 0.2s ease;
+  }
+  .wait-title {
+    font-size: 20px;
+    font-weight: 500;
+    color: #212121;
+    margin-bottom: 18px;
+    letter-spacing: 0.15px;
+  }
+
+  .wait-field {
+    position: relative;
+    margin-bottom: 6px;
+  }
+  .wait-field input {
+    width: 100%;
+    height: 56px;
+    padding: 16px 44px 4px 14px;
+    font-size: 16px;
+    font-family: inherit;
+    color: #212121;
+    background: transparent;
+    border: 2px solid var(--purple);
+    border-radius: 4px;
+    outline: none;
+  }
+  .wait-field label {
+    position: absolute;
+    top: -8px; left: 10px;
+    background: #fff;
+    padding: 0 4px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--purple);
+    letter-spacing: 0.4px;
+    pointer-events: none;
+  }
+  .clear-btn {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: #616161;
+    color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    cursor: pointer;
+    border: none;
+  }
+  .wait-hint {
+    font-size: 12px;
+    color: #757575;
+    margin: 4px 0 18px 4px;
+    line-height: 1.4;
+  }
+
+  .wait-field-2 {
+    position: relative;
+    margin-bottom: 6px;
+  }
+  .wait-field-2 input {
+    width: 100%;
+    height: 56px;
+    padding: 16px 44px 4px 14px;
+    font-size: 16px;
+    font-family: inherit;
+    color: #212121;
+    background: transparent;
+    border: 1px solid #9E9E9E;
+    border-radius: 4px;
+    outline: none;
+  }
+  .wait-field-2 input:focus {
+    border: 2px solid var(--purple);
+  }
+  .wait-field-2 label {
+    position: absolute;
+    top: -8px; left: 10px;
+    background: #fff;
+    padding: 0 4px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #616161;
+    letter-spacing: 0.4px;
+    pointer-events: none;
+  }
+  .bulb-btn {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 22px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .wait-hint-2 {
+    font-size: 12px;
+    color: #757575;
+    margin: 4px 0 20px 4px;
+    line-height: 1.4;
+  }
+
+  .wait-checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+    cursor: pointer;
+  }
+  .wait-checkbox {
+    width: 20px; height: 20px;
+    border: 2px solid #424242;
+    border-radius: 2px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .wait-checkbox.checked {
+    background: var(--purple);
+    border-color: var(--purple);
+    color: #fff;
+  }
+  .wait-checkbox-row .label {
+    font-size: 16px;
+    color: #212121;
+    letter-spacing: 0.2px;
+  }
+
+  .wait-actions {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .wait-btn {
+    background: transparent;
+    border: none;
+    color: var(--purple);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 1.25px;
+    text-transform: uppercase;
+    padding: 10px 8px;
+    cursor: pointer;
+  }
+  .wait-btn:active { background: rgba(98,0,238,0.1); }
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <!-- ===== ÉCRAN D'ACCUEIL ===== -->
+  <div id="homeScreen" style="display:flex; flex-direction:column; flex:1;">
+    <div class="appbar">
+      <div class="title">Macrorify</div>
+      <div class="actions">
+        <div class="icon-btn">👑</div>
+        <div class="icon-btn"><div class="bolt-circle">⚡</div></div>
+        <div class="icon-btn">⋮</div>
+      </div>
+    </div>
+    
+    <div class="content" id="content">
+      <div class="empty-state" id="emptyState">
+        <h3>Aucune macro pour le moment</h3>
+        <p>Appuie sur le bouton + pour créer ta première macro.</p>
+      </div>
+      <div id="macroList"></div>
+    </div>
+    
+    <button class="fab" id="fab">+</button>
+    
+    <div class="bottom-nav">
+      <div class="nav-item active"><span class="nav-icon">🏠</span><span class="label">Home</span></div>
+      <div class="nav-item"><span class="badge">248</span><span class="nav-icon">🌐</span><span class="label">Boutique</span></div>
+      <div class="nav-item"><span class="badge">47</span><span class="nav-icon">📰</span><span class="label">Actualités</span></div>
+      <div class="nav-item"><span class="nav-icon">👤</span><span class="label">Information</span></div>
+    </div>
+  </div>
+
+  <!-- ===== OVERLAY DIALOG ===== -->
+  <div class="overlay" id="overlay">
+    <div class="dialog">
+      <div class="dialog-title">Nouvelle Macro</div>
+      <div class="text-field">
+        <label>Nom</label>
+        <input type="text" id="macroName">
+      </div>
+      <div class="dialog-actions">
+        <button class="dialog-btn" id="btnCancel">Annuler</button>
+        <button class="dialog-btn" id="btnNext">Suivant</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ÉCRAN ÉDITEUR ===== -->
+  <div class="editor-screen" id="editorScreen">
+    <div class="editor-header">
+      <div class="editor-close" id="editorClose">FERMER</div>
+      <div class="editor-title" id="editorTitle">Teste</div>
+      <div class="editor-play" id="editorPlay">▶️</div>
+    </div>
+    <div class="editor-content" id="editorContent"></div>
+
+    <div class="editor-toolbar-bottom">
+      <div class="bottom-tool bt-blue" id="btnAdd">➕</div>
+      <div class="bottom-tool bt-cyan disabled" id="btnCopy">❐</div>
+      <div class="bottom-tool bt-cyan disabled" id="btnCut">✂️</div>
+      <div class="bottom-tool bt-orange disabled" id="btnPaste">📋</div>
+      <div class="bottom-tool bt-red disabled" id="btnDelete">🗑️</div>
+      <div class="bottom-tool bt-green disabled" id="btnUp">⬆️</div>
+      <div class="bottom-tool bt-green disabled" id="btnDown">⬇️</div>
+    </div>
+  </div>
+
+  <!-- ===== MENU FLOTTANT DES ACTIONS ===== -->
+  <div class="action-menu-overlay" id="actionMenuOverlay">
+    <div class="action-menu">
+      <div class="action-item" onclick="selectAction('Attendre', '⏸️')">
+        <div class="icon" style="color:#29B6F6">⏸️</div>
+        <div class="label">Attendre</div>
+      </div>
+      <div class="action-item" onclick="selectAction('Click', '👆')">
+        <div class="icon" style="color:#42A5F5">👆</div>
+        <div class="label">Click</div>
+      </div>
+      <div class="action-item" onclick="selectAction('Balayer', '👆↔️')">
+        <div class="icon" style="color:#29B6F6">👆↔️</div>
+        <div class="label">Balayer</div>
+      </div>
+      <div class="action-item" onclick="selectAction('Image/Texte/Détection de...', '🖼️')">
+        <div class="icon" style="color:#FF7043">🖼️</div>
+        <div class="label">Image/Texte/Détection de..</div>
+      </div>
+      <div class="action-item" onclick="selectAction('Groupe d\'action (boucle)', '🔀')">
+        <div class="icon" style="color:#4CAF50">🔀</div>
+        <div class="label">Groupe d'action (boucle)</div>
+      </div>
+      <div class="action-item" onclick="selectAction('Système', '⚙️')">
+        <div class="icon" style="color:#9E9E9E">⚙️</div>
+        <div class="label">Système</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== FENÊTRE "WAIT" ===== -->
+  <div class="wait-overlay" id="waitOverlay">
+    <div class="wait-dialog">
+      <div class="wait-title">Wait</div>
+      
+      <div class="wait-field">
+        <label>Description</label>
+        <input type="text" id="waitDesc" value="Wait">
+        <button class="clear-btn" id="waitClearDesc" title="Effacer">✕</button>
+      </div>
+      <div class="wait-hint">Que fait cette action ?</div>
+      
+      <div class="wait-field-2">
+        <label>Temps d'attente</label>
+        <input type="number" id="waitTime" value="0">
+        <span class="bulb-btn" title="Astuce">💡</span>
+      </div>
+      <div class="wait-hint-2">Combien de temps attendre avant la prochaine étape (en millisecondes)</div>
+      
+      <div class="wait-checkbox-row" id="waitCheckboxRow">
+        <div class="wait-checkbox" id="waitCheckbox"></div>
+        <div class="label">Désactiver</div>
+      </div>
+      
+      <div class="wait-actions">
+        <button class="wait-btn" id="waitClose">FERMER</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const overlay = document.getElementById('overlay');
+  const fab = document.getElementById('fab');
+  const btnCancel = document.getElementById('btnCancel');
+  const btnNext = document.getElementById('btnNext');
+  const macroName = document.getElementById('macroName');
+  const macroList = document.getElementById('macroList');
+  const emptyState = document.getElementById('emptyState');
+  const editorScreen = document.getElementById('editorScreen');
+  const editorTitle = document.getElementById('editorTitle');
+  const editorClose = document.getElementById('editorClose');
+  const editorPlay = document.getElementById('editorPlay');
+  const actionMenuOverlay = document.getElementById('actionMenuOverlay');
+  const editorContent = document.getElementById('editorContent');
+  const waitOverlay = document.getElementById('waitOverlay');
+  const waitDesc = document.getElementById('waitDesc');
+  const waitClearDesc = document.getElementById('waitClearDesc');
+  const waitTime = document.getElementById('waitTime');
+  const waitClose = document.getElementById('waitClose');
+  const waitCheckboxRow = document.getElementById('waitCheckboxRow');
+  const waitCheckbox = document.getElementById('waitCheckbox');
+
+  const btnCopy = document.getElementById('btnCopy');
+  const btnCut = document.getElementById('btnCut');
+  const btnPaste = document.getElementById('btnPaste');
+  const btnDelete = document.getElementById('btnDelete');
+  const btnUp = document.getElementById('btnUp');
+  const btnDown = document.getElementById('btnDown');
+
+  let waitData = { item: null };
+  let selectedItems = [];
+  let clipboard = [];
+
+  // ===== ÉTAT DES BOUTONS =====
+  function updateToolbarState() {
+    const hasSelection = selectedItems.length > 0;
+    [btnCopy, btnCut, btnDelete, btnUp, btnDown].forEach(t => {
+      t.classList.toggle('disabled', !hasSelection);
+    });
+    btnPaste.classList.toggle('disabled', clipboard.length === 0);
+  }
+
+  function clearSelection() {
+    selectedItems.forEach(it => it.classList.remove('selected'));
+    selectedItems = [];
+    updateToolbarState();
+  }
+
+  function toggleSelection(item) {
+    const idx = selectedItems.indexOf(item);
+    if (idx >= 0) {
+      item.classList.remove('selected');
+      selectedItems.splice(idx, 1);
+    } else {
+      item.classList.add('selected');
+      selectedItems.push(item);
+    }
+    updateToolbarState();
+  }
+
+  // ===== ÉVÉNEMENTS DIALOG =====
+  fab.addEventListener('click', () => {
+    overlay.classList.add('show');
+    setTimeout(() => macroName.focus(), 150);
+  });
+
+  btnCancel.addEventListener('click', () => {
+    overlay.classList.remove('show');
+    macroName.value = '';
+  });
+
+  btnNext.addEventListener('click', () => {
+    const name = macroName.value.trim();
+    if (!name) { alert('Donne un nom à ta macro'); return; }
+    
+    const card = document.createElement('div');
+    card.className = 'macro-card';
+    card.innerHTML = `
+      <div class="macro-name">${escapeHtml(name)}</div>
+      <div class="macro-version">1.0.0</div>
+      <div class="macro-actions">
+        <button class="macro-action-btn btn-edit">Mode Édition</button>
+        <button class="macro-action-btn btn-play">Mode Jeu</button>
+      </div>
+    `;
+    
+    card.querySelector('.btn-edit').addEventListener('click', () => {
+      editorTitle.textContent = name;
+      editorScreen.classList.add('show');
+      clearSelection();
+    });
+    
+    macroList.appendChild(card);
+    emptyState.style.display = 'none';
+    overlay.classList.remove('show');
+    macroName.value = '';
+  });
+
+  editorClose.addEventListener('click', () => {
+    editorScreen.classList.remove('show');
+    clearSelection();
+  });
+
+  editorPlay.addEventListener('click', () => {
+    alert('▶️ Lancement de la macro !');
+  });
+
+  document.getElementById('btnAdd').addEventListener('click', () => {
+    clearSelection();
+    actionMenuOverlay.classList.add('show');
+  });
+
+  actionMenuOverlay.addEventListener('click', (e) => {
+    if (e.target === actionMenuOverlay) {
+      actionMenuOverlay.classList.remove('show');
+    }
+  });
+
+  // ===== CRÉATION D'UNE LIGNE =====
+  function createActionElement(data) {
+    const item = document.createElement('div');
+    item.className = 'action-row';
+    
+    const iconEl = document.createElement('span');
+    iconEl.className = 'action-icon';
+    iconEl.textContent = data.icon || '⚙️';
+    
+    const labelEl = document.createElement('span');
+    labelEl.className = 'action-label';
+    labelEl.textContent = data.desc || data.type;
+    
+    const valueEl = document.createElement('span');
+    valueEl.className = 'action-value';
+    valueEl.textContent = data.type === 'Attendre' ? `${data.time}ms` : '';
+    
+    item.appendChild(iconEl);
+    item.appendChild(labelEl);
+    item.appendChild(valueEl);
+
+    item._actionData = {
+      type: data.type,
+      icon: data.icon,
+      desc: data.desc,
+      time: data.time,
+      disabled: data.disabled
+    };
+
+    // Clic simple
+    item.addEventListener('click', (e) => {
+      if (selectedItems.length > 0) {
+        toggleSelection(item);
+        return;
+      }
+      if (data.type === 'Attendre') {
+        waitData.item = item;
+        waitDesc.value = item._actionData.desc;
+        waitTime.value = item._actionData.time;
+        if (item._actionData.disabled) {
+          waitCheckbox.classList.add('checked');
+          waitCheckbox.innerHTML = '✓';
+        } else {
+          waitCheckbox.classList.remove('checked');
+          waitCheckbox.innerHTML = '';
+        }
+        waitOverlay.classList.add('show');
+        setTimeout(() => waitTime.focus(), 150);
+      }
+    });
+
+    // Appui long
+    let longPressTimer = null;
+    let longPressTriggered = false;
+    const startLongPress = (e) => {
+      longPressTriggered = false;
+      longPressTimer = setTimeout(() => {
+        longPressTriggered = true;
+        toggleSelection(item);
+        if (navigator.vibrate) navigator.vibrate(30);
+      }, 500);
+    };
+    const cancelLongPress = () => {
+      if (longPressTimer) {
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
+      }
+    };
+    item.addEventListener('click', (e) => {
+      if (longPressTriggered) {
+        e.stopImmediatePropagation();
+        longPressTriggered = false;
+      }
+    }, true);
+
+    item.addEventListener('mousedown', startLongPress);
+    item.addEventListener('touchstart', startLongPress, { passive: false });
+    item.addEventListener('mouseup', cancelLongPress);
+    item.addEventListener('mouseleave', cancelLongPress);
+    item.addEventListener('touchend', cancelLongPress);
+    item.addEventListener('touchcancel', cancelLongPress);
+    item.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    return item;
+  }
+
+  function selectAction(actionName, icon) {
+    actionMenuOverlay.classList.remove('show');
+    
+    const data = {
+      type: actionName,
+      icon: icon,
+      desc: actionName === 'Attendre' ? 'Wait' : actionName,
+      time: '0',
+      disabled: false
+    };
+    
+    const item = createActionElement(data);
+    editorContent.appendChild(item);
+    
+    if (actionName === 'Attendre') {
+      waitData.item = item;
+      waitDesc.value = 'Wait';
+      waitTime.value = '0';
+      waitCheckbox.classList.remove('checked');
+      waitCheckbox.innerHTML = '';
+      waitOverlay.classList.add('show');
+      setTimeout(() => waitTime.focus(), 150);
+    }
+  }
+
+  // ===== FENÊTRE WAIT =====
+  waitClearDesc.addEventListener('click', () => {
+    waitDesc.value = '';
+    waitDesc.focus();
+  });
+
+  waitCheckboxRow.addEventListener('click', () => {
+    waitCheckbox.classList.toggle('checked');
+    waitCheckbox.innerHTML = waitCheckbox.classList.contains('checked') ? '✓' : '';
+  });
+
+  waitDesc.addEventListener('input', () => {
+    if (waitData.item) waitData.item._actionData.desc = waitDesc.value;
+  });
+
+  waitTime.addEventListener('input', () => {
+    if (waitData.item) waitData.item._actionData.time = waitTime.value;
+  });
+
+  waitClose.addEventListener('click', () => {
+    if (waitData.item) {
+      const desc = waitDesc.value.trim() || 'Wait';
+      const time = waitTime.value || '0';
+      const disabled = waitCheckbox.classList.contains('checked');
+      
+      waitData.item._actionData.desc = desc;
+      waitData.item._actionData.time = time;
+      waitData.item._actionData.disabled = disabled;
+      
+      const labelEl = waitData.item.querySelector('.action-label');
+      const valueEl = waitData.item.querySelector('.action-value');
+      if (labelEl) labelEl.textContent = desc;
+      if (valueEl) valueEl.textContent = `${time}ms`;
+      
+      waitData.item.style.opacity = disabled ? '0.5' : '1';
+    }
+    waitOverlay.classList.remove('show');
+  });
+
+  // ===== BOUTONS DU BAS =====
+
+  // Copier
+  btnCopy.addEventListener('click', () => {
+    if (selectedItems.length === 0) return;
+    clipboard = selectedItems.map(it => ({ ...it._actionData }));
+    updateToolbarState();
+  });
+
+  // Couper
+  btnCut.addEventListener('click', () => {
+    if (selectedItems.length === 0) return;
+    clipboard = selectedItems.map(it => ({ ...it._actionData }));
+    selectedItems.forEach(it => it.remove());
+    selectedItems = [];
+    updateToolbarState();
+  });
+
+  // Coller
+  btnPaste.addEventListener('click', () => {
+    if (clipboard.length === 0) return;
+    
+    let insertionPoint = null;
+    if (selectedItems.length > 0) {
+      const allItems = Array.from(editorContent.children);
+      const selectedInDom = allItems.filter(el => selectedItems.includes(el));
+      insertionPoint = selectedInDom[selectedInDom.length - 1];
+    }
+    
+    clipboard.forEach(data => {
+      const newItem = createActionElement({ ...data });
+      if (insertionPoint) {
+        insertionPoint.parentNode.insertBefore(newItem, insertionPoint.nextSibling);
+        insertionPoint = newItem;
+      } else {
+        editorContent.appendChild(newItem);
+      }
+    });
+  });
+
+  // Supprimer
+  btnDelete.addEventListener('click', () => {
+    if (selectedItems.length === 0) return;
+    selectedItems.forEach(it => it.remove());
+    selectedItems = [];
+    updateToolbarState();
+  });
+
+  // Monter
+  btnUp.addEventListener('click', () => {
+    if (selectedItems.length === 0) return;
+    const allItems = Array.from(editorContent.children);
+    const selectedInDom = allItems.filter(el => selectedItems.includes(el));
+    selectedInDom.forEach(item => {
+      const prev = item.previousElementSibling;
+      if (prev && !selectedItems.includes(prev)) {
+        item.parentNode.insertBefore(item, prev);
+      }
+    });
+  });
+
+  // Descendre
+  btnDown.addEventListener('click', () => {
+    if (selectedItems.length === 0) return;
+    const allItems = Array.from(editorContent.children);
+    const selectedInDom = allItems.filter(el => selectedItems.includes(el)).reverse();
+    selectedInDom.forEach(item => {
+      const next = item.nextElementSibling;
+      if (next && !selectedItems.includes(next)) {
+        item.parentNode.insertBefore(next, item);
+      }
+    });
+  });
+
+  editorContent.addEventListener('click', (e) => {
+    if (e.target === editorContent) clearSelection();
+  });
+
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) overlay.classList.remove('show');
+  });
+
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.addEventListener('click', () => {
+      document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+      item.classList.add('active');
+    });
+  });
+
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+</script>
+
+</body>
+</html>
